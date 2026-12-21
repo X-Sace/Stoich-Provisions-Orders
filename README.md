@@ -75,22 +75,27 @@ talks to it directly — the two are tied together by the transaction reference 
 receipt, which is stored on the card when it is sold and again on every redemption. That reference
 is what lets you reconcile gift card sales in SwipeSimple against the balances here.
 
-Codes look like `STP-A2B3-C4D5`. The alphabet leaves out `0`, `1`, `I` and `O` so a code can be read
-off a printed certificate over the phone. Lookups accept any casing, with or without the dashes.
+The cards are physical. Whatever **No.** is written on the printed certificate is the identifier —
+nothing is generated, and nothing is emailed unless you tick the box. Lookups ignore case, spaces,
+dashes, a leading `#` and leading zeros, so a card marked `014` is found by typing `14` or `#014`.
+The number is stored exactly as written, so the desk shows what is on the card. Codes issued by the
+first version (`STP-A2B3-C4D5`) still resolve.
 
 ### Selling a card
 
 1. Ring the sale up in SwipeSimple (a "Gift Card" item is the tidiest way).
-2. Order desk → **Gift cards** → *Sell a gift card*: enter the value, paste the SwipeSimple
-   reference, and add buyer and recipient details.
-3. The worker generates the code and, if an email address was given, sends it to the recipient
-   (or the buyer if there is no recipient address).
+2. Order desk → **Gift cards** → *Sell a gift card*: enter the **No.** on the card you are about to
+   hand over, the value, and the SwipeSimple reference from the receipt.
+3. Hand the card over. Tick *Also email the code* only if the customer asked for an email copy.
 
-Cash, Shopify, and comped cards are recorded the same way; only `swipesimple` requires a reference.
+A number already in use is refused, with the value and date of the card that has it — reusing one
+would merge two customers' balances.
+
+Cash, Shopify and comped cards are recorded the same way; only `swipesimple` requires a reference.
 
 ### Redeeming at the counter
 
-1. Order desk → **Gift cards** → type or paste the code → **Look up**.
+1. Order desk → **Gift cards** → type the **No.** off the card → **Look up**.
 2. Enter how much of the balance to apply to this sale and redeem it. The balance drops immediately.
 3. Charge whatever is left of the sale on SwipeSimple as normal, and paste that sale's reference
    into the redeem form so the two sides match later.
@@ -110,9 +115,9 @@ Partial redemptions are the default — the remainder stays on the code until it
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/gift-cards/:code` | Public balance check. Returns balance, status and the recipient's first name only. Wrong codes are rate limited per IP. |
+| GET | `/api/gift-cards/:no` | Public balance check. Returns balance, status and the recipient's first name only. Wrong numbers are rate limited per IP. |
 | GET | `/api/admin/gift-cards` | List and search, with totals issued and outstanding. `?q=` and `?status=` |
-| POST | `/api/admin/gift-cards` | Issue a card |
+| POST | `/api/admin/gift-cards` | Activate a card. Needs `card_no`; `send_email` defaults to off |
 | GET | `/api/admin/gift-cards/:code` | Card plus full history |
 | PATCH | `/api/admin/gift-cards/:code` | `{"status":"void"}` or `{"status":"active"}` |
 | POST | `/api/admin/gift-cards/:code/redeem` | `{amount, swipe_reference, staff, notes, client_txn_id}` |
