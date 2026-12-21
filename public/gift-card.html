@@ -37,10 +37,10 @@ footer{margin-top:18px;text-align:center;font-size:12px;color:#8a8a8a}
   <div class="strip"><span>STOICH PROVISIONS</span><span>TUMON GUAM</span></div>
   <div class="box">
     <h1>Gift card balance</h1>
-    <p class="sub">Enter the code from your gift certificate to see what is left on it.</p>
+    <p class="sub">Enter the No. printed on your gift certificate to see what is left on it.</p>
     <form id="f">
-      <label for="code">Card code</label>
-      <input id="code" name="code" placeholder="STP-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <label for="code">Card No.</label>
+      <input id="code" name="code" placeholder="No. on the card" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <button id="go" type="submit">Check balance</button>
     </form>
     <div class="out" id="out" role="status" aria-live="polite"></div>
@@ -66,7 +66,7 @@ $('f').onsubmit=async e=>{
   out.innerHTML='<p class="state">'+(LABEL[c.status]||c.status)+'</p>'
    +'<p class="amt">'+money(c.balance_cents)+'</p>'
    +'<p class="note">'+(c.status==='active'
-     ? 'Bring this code to the counter or quote it with your order. You can spend it in parts.'+(c.expires_at?' Expires '+c.expires_at.slice(0,10)+'.':'')
+     ? 'Bring the card to the counter, or quote the number with your order. You can spend it in parts.'+(c.expires_at?' Expires '+c.expires_at.slice(0,10)+'.':'')
      : c.status==='redeemed' ? 'This card has been used in full.'
      : c.status==='expired' ? 'This card expired on '+String(c.expires_at).slice(0,10)+'. Message us and we will see what we can do.'
      : 'Please message us about this card.')+'</p>';
