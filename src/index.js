@@ -191,6 +191,14 @@ const gcRow=c=>({code:c.code,card_no:c.card_no||c.code,status:gcState(c),initial
 /* The customer-facing view. Deliberately thin: a balance check should never hand out the buyer's
    details to whoever has the code. */
 const gcPublic=c=>({code:c.code,card_no:c.card_no||c.code,status:gcState(c),balance_cents:Number(c.balance_cents||0),currency:c.currency||'USD',expires_at:c.expires_at||'',recipient_name:String(c.recipient_name||'').split(' ')[0]||''});
+/* CSV for the spreadsheet. Numbers go out bare so they add up; text is quoted, and anything a
+   spreadsheet would run as a formula is prefixed with an apostrophe, since names and notes are
+   typed by customers and staff. A leading minus on a real number is left alone. */
+const csvCell=v=>{if(typeof v==='number'&&Number.isFinite(v))return String(v);let t=String(v??'');if(/^[=+@\t\r]/.test(t)||/^-(?![\d.])/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+const csvRow=a=>a.map(csvCell).join(',');
+const csvMoney=c=>Number(((Number(c)||0)/100).toFixed(2));
+/* \uFEFF so Excel reads it as UTF-8 rather than mangling accented names. */
+const csvResponse=(rows,filename)=>new Response('\uFEFF'+rows.map(csvRow).join('\r\n')+'\r\n',{status:200,headers:{...cors,'content-type':'text/csv; charset=utf-8','content-disposition':`attachment; filename="${filename}"`}});
 const gcFind=(env,code)=>env.DB.prepare('SELECT * FROM gift_cards WHERE code=?').bind(code).first();
 async function gcLogTxn(env,card,kind,amount,balanceAfter,extra={}){const id=crypto.randomUUID();await env.DB.prepare('INSERT INTO gift_card_txns(id,card_id,kind,amount_cents,balance_after_cents,order_id,swipe_reference,staff,notes,client_txn_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,card.id,kind,amount,balanceAfter,clean(extra.order_id,80),clean(extra.swipe_reference,120),clean(extra.staff,80),clean(extra.notes,1000),clean(extra.client_txn_id,80),now()).run();return id;}
 async function gcSendIssued(env,card){
@@ -376,6 +384,20 @@ if(p==='/api/admin/gift-cards'&&req.method==='POST'){
  /* Cards are printed and handed over, so nothing is emailed unless the desk asks for it. */
  if(b.send_email===true&&(validEmail(recipient_email)||validEmail(purchaser_email))){queued=true;ctx.waitUntil(gcSendIssued(env,card).then(ok=>{if(!ok)console.error('Gift card email not sent for',card.code);}).catch(e=>console.error('Gift card email error:',String(e))));}
  return res({ok:true,card:gcRow(card),email_queued:queued},201);}
+/* Everything, not the 250 the list shows: this is the accounting copy. */
+if(p==='/api/admin/gift-cards/export'&&req.method==='GET'){
+ const type=clean(u.searchParams.get('type'),20)==='activity'?'activity':'cards';
+ const stamp=now().slice(0,10);
+ if(type==='activity'){
+  const r=await env.DB.prepare('SELECT t.*,c.card_no,c.code FROM gift_card_txns t JOIN gift_cards c ON c.id=t.card_id ORDER BY t.created_at').all();
+  const rows=[['Date','Card No.','Type','Amount','Balance after','Order','SwipeSimple ref','Staff','Notes']];
+  for(const t of r.results||[])rows.push([String(t.created_at).replace('T',' ').slice(0,19),t.card_no||t.code,t.kind,csvMoney(t.amount_cents),csvMoney(t.balance_after_cents),t.order_id,t.swipe_reference,t.staff,t.notes]);
+  return csvResponse(rows,`stoich-gift-card-activity-${stamp}.csv`);
+ }
+ const r=await env.DB.prepare('SELECT * FROM gift_cards ORDER BY created_at DESC').all();
+ const rows=[['Card No.','Status','Value','Redeemed','Balance','Currency','Paid by','SwipeSimple ref','Card last 4','Buyer','Buyer email','Buyer phone','Recipient','Recipient email','Issued by','Issued','Last used','Expires','Notes']];
+ for(const c of r.results||[])rows.push([c.card_no||c.code,gcState(c),csvMoney(c.initial_cents),csvMoney(Number(c.initial_cents||0)-Number(c.balance_cents||0)),csvMoney(c.balance_cents),c.currency||'USD',c.channel,c.swipe_reference,c.swipe_last4,c.purchaser_name,c.purchaser_email,c.purchaser_phone,c.recipient_name,c.recipient_email,c.issued_by,String(c.created_at).replace('T',' ').slice(0,19),String(c.updated_at).replace('T',' ').slice(0,19),c.expires_at?String(c.expires_at).slice(0,10):'',c.notes]);
+ return csvResponse(rows,`stoich-gift-cards-${stamp}.csv`);}
 const gc=p.match(/^\/api\/admin\/gift-cards\/([^/]+)$/);
 if(gc&&req.method==='GET'){
  const code=gcNormCode(decodeURIComponent(gc[1]));const card=code?await gcFind(env,code):null;

@@ -122,6 +122,19 @@ Partial redemptions are the default — the remainder stays on the code until it
 | PATCH | `/api/admin/gift-cards/:code` | `{"status":"void"}` or `{"status":"active"}` |
 | POST | `/api/admin/gift-cards/:code/redeem` | `{amount, swipe_reference, staff, notes, client_txn_id}` |
 | POST | `/api/admin/gift-cards/:code/adjust` | Signed `amount` plus a required `reason` |
+| GET | `/api/admin/gift-cards/export?type=cards` | CSV of every card: value, redeemed, balance, buyer, SwipeSimple ref, dates |
+| GET | `/api/admin/gift-cards/export?type=activity` | CSV of every issue, redemption, top-up and void |
+
+### Downloading for the books
+
+The **Download cards** and **Download activity** buttons on the Gift cards tab save CSVs covering
+every card — not the 250 the list shows. Money is in dollars as plain numbers so a spreadsheet adds
+them up, and anything a spreadsheet would run as a formula is escaped, since names and notes are
+typed by customers and staff. The SwipeSimple reference is in both files, which is what the gift
+card sales in SwipeSimple are reconciled against.
+
+The admin token travels in a header, so the download is fetched with the token and saved as a blob;
+a plain link would come back 401.
 
 `public/gift-card.html` is a customer-facing balance page you can link from the store.
 

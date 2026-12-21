@@ -365,6 +365,7 @@ main.app{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
     <section class="sec">
       <h3 class="mono muted">Outstanding</h3>
       <p id="gcTotals" class="muted" style="margin-top:0">Loading…</p>
+      <div class="row2" style="grid-template-columns:1fr 1fr;margin-bottom:12px"><button class="btn sm" type="button" id="gcDlCards">Download cards (CSV)</button><button class="btn sm" type="button" id="gcDlAct">Download activity (CSV)</button></div>
       <label class="search" style="margin-bottom:10px"><span class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search gift cards</span><input id="gcSearch" type="search" placeholder="Search No., name, email or SwipeSimple ref"></label>
       <div id="gcList" class="muted">Loading…</div>
     </section>
@@ -744,6 +745,26 @@ async function loadGiftCards(){
   $('gcList').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>{$('gcCode').value=b.dataset.gc;gcLookup();});
  }catch(e){$('gcList').textContent=e.message;}
 }
+/* The admin token lives in a header, not a cookie, so a plain download link would come back 401.
+   Fetch it with the token, then hand the browser a blob to save. */
+async function gcDownload(type,btn){
+ btn.disabled=true;
+ try{
+  const r=await fetch('/api/admin/gift-cards/export?type='+type,{headers:{authorization:'Bearer '+token}});
+  if(r.status===401){logout();throw Error('Session expired. Enter the admin token again.');}
+  if(!r.ok)throw Error('Download failed ('+r.status+')');
+  const blob=await r.blob();
+  const m=/filename="([^"]+)"/.exec(r.headers.get('content-disposition')||'');
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=m?m[1]:'stoich-gift-cards.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  toast('Downloaded');
+ }catch(e){toast(e.message,true);}
+ btn.disabled=false;
+}
+$('gcDlCards').onclick=e=>gcDownload('cards',e.currentTarget);
+$('gcDlAct').onclick=e=>gcDownload('activity',e.currentTarget);
 let gcT=null;
 $('gcSearch').oninput=()=>{clearTimeout(gcT);gcT=setTimeout(loadGiftCards,250);};
 async function gcLookup(){
