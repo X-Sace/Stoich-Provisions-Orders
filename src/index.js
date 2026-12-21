@@ -8,7 +8,7 @@ const PAYMENT=['Card (invoice link)','Cash (in store)'];
 const CASH_OK=['Guam store pickup'];
 let schemaReady=null;
 /* Adds the payment columns/table to existing databases once per Worker instance. */
-function ensureSchema(env){if(!schemaReady)schemaReady=(async()=>{try{await env.DB.prepare("ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL DEFAULT ''").run();}catch(e){}await env.DB.prepare('CREATE TABLE IF NOT EXISTS email_log (id TEXT PRIMARY KEY, order_id TEXT NOT NULL DEFAULT \'\', kind TEXT NOT NULL, to_addr TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL DEFAULT \'\', html TEXT NOT NULL DEFAULT \'\', ok INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)').run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_email_log_order ON email_log(order_id, created_at)').run();await env.DB.prepare('CREATE TABLE IF NOT EXISTS payment_links (id TEXT PRIMARY KEY, order_id TEXT NOT NULL, url TEXT NOT NULL, amount_cents INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT \'\', sent_at TEXT NOT NULL)').run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS discount_rules (id TEXT PRIMARY KEY, label TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'all', match_value TEXT NOT NULL DEFAULT '', percent REAL NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, starts_at TEXT NOT NULL DEFAULT '', ends_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)").run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS merchants (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, company TEXT NOT NULL DEFAULT '', contact_name TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', password_salt TEXT NOT NULL DEFAULT '', password_iterations INTEGER NOT NULL DEFAULT 120000, discount_percent REAL NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, last_login_at TEXT NOT NULL DEFAULT '')").run();await env.DB.prepare('CREATE TABLE IF NOT EXISTS merchant_sessions (token_hash TEXT PRIMARY KEY, merchant_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)').run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_merchant_sessions_m ON merchant_sessions(merchant_id)').run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS merchant_rates (id TEXT PRIMARY KEY, merchant_id TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'vendor', match_value TEXT NOT NULL DEFAULT '', percent REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_merchant_rates_m ON merchant_rates(merchant_id)').run();try{await env.DB.prepare('ALTER TABLE merchants ADD COLUMN bonus_percent REAL NOT NULL DEFAULT 0').run();}catch(e){}for(const col of ["discount_cents INTEGER NOT NULL DEFAULT 0","gross_cents INTEGER NOT NULL DEFAULT 0","discount_json TEXT NOT NULL DEFAULT '[]'","merchant_id TEXT NOT NULL DEFAULT ''","merchant_company TEXT NOT NULL DEFAULT ''","rent_credit_cents INTEGER NOT NULL DEFAULT 0","rent_credit_note TEXT NOT NULL DEFAULT ''"]){try{await env.DB.prepare('ALTER TABLE orders ADD COLUMN '+col).run();}catch(e){}}})().catch(e=>{schemaReady=null;throw e;});return schemaReady;}
+function ensureSchema(env){if(!schemaReady)schemaReady=(async()=>{try{await env.DB.prepare("ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL DEFAULT ''").run();}catch(e){}await env.DB.prepare('CREATE TABLE IF NOT EXISTS email_log (id TEXT PRIMARY KEY, order_id TEXT NOT NULL DEFAULT \'\', kind TEXT NOT NULL, to_addr TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL DEFAULT \'\', html TEXT NOT NULL DEFAULT \'\', ok INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)').run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_email_log_order ON email_log(order_id, created_at)').run();await env.DB.prepare('CREATE TABLE IF NOT EXISTS payment_links (id TEXT PRIMARY KEY, order_id TEXT NOT NULL, url TEXT NOT NULL, amount_cents INTEGER NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT \'\', sent_at TEXT NOT NULL)').run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS discount_rules (id TEXT PRIMARY KEY, label TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'all', match_value TEXT NOT NULL DEFAULT '', percent REAL NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, starts_at TEXT NOT NULL DEFAULT '', ends_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)").run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS merchants (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, company TEXT NOT NULL DEFAULT '', contact_name TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL DEFAULT '', password_salt TEXT NOT NULL DEFAULT '', password_iterations INTEGER NOT NULL DEFAULT 120000, discount_percent REAL NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, last_login_at TEXT NOT NULL DEFAULT '')").run();await env.DB.prepare('CREATE TABLE IF NOT EXISTS merchant_sessions (token_hash TEXT PRIMARY KEY, merchant_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)').run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_merchant_sessions_m ON merchant_sessions(merchant_id)').run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS merchant_rates (id TEXT PRIMARY KEY, merchant_id TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'vendor', match_value TEXT NOT NULL DEFAULT '', percent REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_merchant_rates_m ON merchant_rates(merchant_id)').run();try{await env.DB.prepare('ALTER TABLE merchants ADD COLUMN bonus_percent REAL NOT NULL DEFAULT 0').run();}catch(e){}await env.DB.prepare("CREATE TABLE IF NOT EXISTS gift_cards (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', initial_cents INTEGER NOT NULL DEFAULT 0, balance_cents INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'USD', purchaser_name TEXT NOT NULL DEFAULT '', purchaser_email TEXT NOT NULL DEFAULT '', purchaser_phone TEXT NOT NULL DEFAULT '', recipient_name TEXT NOT NULL DEFAULT '', recipient_email TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL DEFAULT 'swipesimple', swipe_reference TEXT NOT NULL DEFAULT '', swipe_last4 TEXT NOT NULL DEFAULT '', issued_by TEXT NOT NULL DEFAULT '', expires_at TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '')").run();await env.DB.prepare("CREATE TABLE IF NOT EXISTS gift_card_txns (id TEXT PRIMARY KEY, card_id TEXT NOT NULL, kind TEXT NOT NULL, amount_cents INTEGER NOT NULL DEFAULT 0, balance_after_cents INTEGER NOT NULL DEFAULT 0, order_id TEXT NOT NULL DEFAULT '', swipe_reference TEXT NOT NULL DEFAULT '', staff TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', client_txn_id TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)").run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_gc_txns_card ON gift_card_txns(card_id, created_at)').run();await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_gc_txns_client ON gift_card_txns(client_txn_id) WHERE client_txn_id<>\'\'').run();await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_gc_status ON gift_cards(status, created_at DESC)').run();for(const col of ["discount_cents INTEGER NOT NULL DEFAULT 0","gross_cents INTEGER NOT NULL DEFAULT 0","discount_json TEXT NOT NULL DEFAULT '[]'","merchant_id TEXT NOT NULL DEFAULT ''","merchant_company TEXT NOT NULL DEFAULT ''","rent_credit_cents INTEGER NOT NULL DEFAULT 0","rent_credit_note TEXT NOT NULL DEFAULT ''"]){try{await env.DB.prepare('ALTER TABLE orders ADD COLUMN '+col).run();}catch(e){}}})().catch(e=>{schemaReady=null;throw e;});return schemaReady;}
 function validPayUrl(v){try{const u=new URL(v);return u.protocol==='https:'&&!!u.hostname&&v.length<=1000;}catch(e){return false;}}
 const now=()=>new Date().toISOString();
 const clean=(v,n=500)=>String(v??'').trim().slice(0,n);
@@ -168,7 +168,46 @@ async function merchantFromToken(env,token){const t=clean(token,200);if(!t)retur
 const merchantPublic=m=>m?{id:m.id,username:m.username,company:m.company,contact_name:m.contact_name,discount_percent:Number(m.discount_percent)||0,bonus_percent:Number(m.bonus_percent)||0}:null;
 const merchantRow=m=>({id:m.id,username:m.username,company:m.company,contact_name:m.contact_name,email:m.email,phone:m.phone,discount_percent:Number(m.discount_percent)||0,bonus_percent:Number(m.bonus_percent)||0,active:Number(m.active)?1:0,notes:m.notes,created_at:m.created_at,last_login_at:m.last_login_at});
 
+
+/* ---------- gift cards ----------
+   SwipeSimple takes the money; this table is the balance. SwipeSimple is a closed platform with no
+   public API, so nothing here talks to it: staff paste the SwipeSimple transaction reference when a
+   card is sold and again when one is spent, which is what ties a balance back to a real sale.
+   Codes avoid 0/O/1/I so they can be read off a printed card over the phone without confusion. */
+const GC_ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const GC_STATUSES=['active','redeemed','void','expired'];
+const GC_CHANNELS=['swipesimple','cash','shopify','comp','other'];
+const gcBlock=()=>{const b=crypto.getRandomValues(new Uint8Array(4));return [...b].map(x=>GC_ALPHA[x%GC_ALPHA.length]).join('');};
+const gcNewCode=()=>`STP-${gcBlock()}-${gcBlock()}`;
+/* Accepts what someone actually types: lower case, no dashes, spaces, stray punctuation. */
+function gcNormCode(v){const t=String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!t)return '';const body=t.startsWith('STP')?t.slice(3):t;if(body.length!==8)return '';return `STP-${body.slice(0,4)}-${body.slice(4)}`;}
+const gcExpired=(c,at)=>!!c.expires_at&&(at||now())>c.expires_at;
+/* What the card is right now, without writing to it: a card past its date reads as expired even if
+   the stored row still says active. */
+function gcState(c,at){if(!c)return 'missing';if(c.status==='void')return 'void';if(gcExpired(c,at))return 'expired';if(Number(c.balance_cents)<=0)return 'redeemed';return c.status==='active'?'active':c.status;}
+const gcMoney=c=>`$${(Number(c||0)/100).toFixed(2)}`;
+const gcRow=c=>({code:c.code,status:gcState(c),initial_cents:Number(c.initial_cents||0),balance_cents:Number(c.balance_cents||0),currency:c.currency||'USD',purchaser_name:c.purchaser_name,purchaser_email:c.purchaser_email,purchaser_phone:c.purchaser_phone,recipient_name:c.recipient_name,recipient_email:c.recipient_email,message:c.message,channel:c.channel,swipe_reference:c.swipe_reference,swipe_last4:c.swipe_last4,issued_by:c.issued_by,expires_at:c.expires_at,notes:c.notes,created_at:c.created_at,updated_at:c.updated_at});
+/* The customer-facing view. Deliberately thin: a balance check should never hand out the buyer's
+   details to whoever has the code. */
+const gcPublic=c=>({code:c.code,status:gcState(c),balance_cents:Number(c.balance_cents||0),currency:c.currency||'USD',expires_at:c.expires_at||'',recipient_name:String(c.recipient_name||'').split(' ')[0]||''});
+const gcFind=(env,code)=>env.DB.prepare('SELECT * FROM gift_cards WHERE code=?').bind(code).first();
+async function gcLogTxn(env,card,kind,amount,balanceAfter,extra={}){const id=crypto.randomUUID();await env.DB.prepare('INSERT INTO gift_card_txns(id,card_id,kind,amount_cents,balance_after_cents,order_id,swipe_reference,staff,notes,client_txn_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,card.id,kind,amount,balanceAfter,clean(extra.order_id,80),clean(extra.swipe_reference,120),clean(extra.staff,80),clean(extra.notes,1000),clean(extra.client_txn_id,80),now()).run();return id;}
+async function gcSendIssued(env,card){
+ const to=validEmail(card.recipient_email)?card.recipient_email:(validEmail(card.purchaser_email)?card.purchaser_email:'');
+ if(!to)return false;
+ const forThem=validEmail(card.recipient_email)&&card.recipient_email===to;
+ const who=clean(card.recipient_name,80)||'there';
+ const intro=forThem?`${clean(card.purchaser_name,80)||'Someone'} has sent you a ${gcMoney(card.initial_cents)} Stoich Provisions gift certificate. Bring the code below to the counter, or quote it when you order.`:`Here is the gift certificate you bought. Pass the code below on to whoever it is for.`;
+ const details=[['Gift certificate code',card.code],['Value',`${gcMoney(card.initial_cents)} ${card.currency||'USD'}`],...(card.message?[['Message',card.message]]:[]),['Where to use it','220 East Harmon Industrial, Unit C7, Tamuning, or on any Stoich Provisions order'],['Expires',card.expires_at?card.expires_at.slice(0,10):'No expiry']];
+ const body=`Hi ${who},\n\n${intro}\n\n${details.map(([k,v])=>`${k}: ${v}`).join('\n')}\n\nThe balance can be spent in parts; whatever is left stays on the code.\n\nStoich Provisions`;
+ const html=brandedEmail('Your gift certificate',intro,card.code,details,'The balance can be spent in parts — whatever is left stays on the code. Keep this email; the code is what we look up at the counter.');
+ return sendGmail(env,to,`Your Stoich Provisions gift certificate — ${gcMoney(card.initial_cents)}`,body,html,{orderId:'',kind:'gift_card_issued'});
+}
 export default {async fetch(req,env,ctx){const u=new URL(req.url),p=u.pathname.replace(/\/$/,'')||'/';if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(p==='/api/health')return res({ok:true,service:'stoich-provisions-orders'});
+/* Public balance check. No card details, no buyer details - just what is left on the code.
+   Wrong codes are rate limited per IP so the code space can't be walked. */
+if(p.startsWith('/api/gift-cards/')&&req.method==='GET'){await ensureSchema(env);const ip=req.headers.get('CF-Connecting-IP')||'unknown';if(await authLockedOut(env,'gc:'+ip))return res({error:'Too many lookups. Wait 15 minutes and try again.'},429);const code=gcNormCode(decodeURIComponent(p.slice('/api/gift-cards/'.length)));if(!code){await recordAuthFailure(env,'gc:'+ip);return res({error:'That is not a Stoich gift certificate code.'},400);}const card=await gcFind(env,code);if(!card){await recordAuthFailure(env,'gc:'+ip);return res({error:'No gift certificate with that code.'},404);}return res({card:gcPublic(card)});}
+
 /* The checkout page asks for a quote instead of pricing the cart itself, so what the customer
    sees is exactly what the order is written with. */
 if(p==='/api/sale'&&req.method==='GET'){await ensureSchema(env);const rules=(await loadRules(env)).filter(r=>ruleLive(r));return res({sale_on:rules.length>0,rules:rules.map(r=>({label:r.label,scope:r.scope,match_value:r.match_value,percent:Number(r.percent)}))});}
@@ -285,4 +324,107 @@ if(od&&req.method==='POST'){let b;try{b=await req.json()}catch{return res({error
  const note=`${order.internal_notes?order.internal_notes+'\n':''}[${ts.slice(0,16).replace('T',' ')}] Discount set to $${(cents/100).toFixed(2)} (${reason}). Order total is now $${(subtotal/100).toFixed(2)}.`;
  await env.DB.prepare('UPDATE orders SET gross_cents=?,discount_cents=?,discount_json=?,subtotal_cents=?,internal_notes=?,updated_at=? WHERE id=?').bind(gross,cents,JSON.stringify(applied),subtotal,clean(note,5000),ts,order.id).run();
  return res({ok:true,gross_cents:gross,discount_cents:cents,rent_credit_cents:rent,subtotal_cents:subtotal});}
+/* ---------- gift cards (order desk) ---------- */
+if(p==='/api/admin/gift-cards'&&req.method==='GET'){
+ const q=clean(u.searchParams.get('q'),100),status=clean(u.searchParams.get('status'),20);
+ let sql='SELECT * FROM gift_cards',w=[],a=[];
+ if(q){const asCode=gcNormCode(q);w.push('(code=? OR code LIKE ? OR purchaser_name LIKE ? OR purchaser_email LIKE ? OR recipient_name LIKE ? OR recipient_email LIKE ? OR swipe_reference LIKE ?)');a.push(asCode||'-',...Array(6).fill(`%${q}%`));}
+ if(status&&GC_STATUSES.includes(status))
+  {if(status==='active'){w.push("status='active' AND balance_cents>0 AND (expires_at='' OR expires_at>?)");a.push(now());}
+   else if(status==='expired'){w.push("status<>'void' AND expires_at<>'' AND expires_at<=?");a.push(now());}
+   else if(status==='redeemed'){w.push("status<>'void' AND balance_cents<=0");}
+   else{w.push('status=?');a.push(status);}}
+ if(w.length)sql+=' WHERE '+w.join(' AND ');
+ sql+=' ORDER BY created_at DESC LIMIT 250';
+ const r=await env.DB.prepare(sql).bind(...a).all();
+ /* Outstanding is what the shop still owes in goods - the number to watch, and the one that has to
+    be reconciled against what SwipeSimple took in for gift card sales. */
+ const t=await env.DB.prepare("SELECT COALESCE(SUM(initial_cents),0) AS issued, COALESCE(SUM(CASE WHEN status<>'void' AND (expires_at='' OR expires_at>?) THEN balance_cents ELSE 0 END),0) AS outstanding, COUNT(*) AS n FROM gift_cards").bind(now()).first();
+ return res({cards:(r.results||[]).map(gcRow),issued_cents:Number(t?.issued||0),outstanding_cents:Number(t?.outstanding||0),count:Number(t?.n||0),statuses:GC_STATUSES});}
+if(p==='/api/admin/gift-cards'&&req.method==='POST'){
+ let b;try{b=await req.json()}catch{return res({error:'Invalid request body.'},400)}
+ const cents=Math.round(Number(b.amount)*100);
+ if(!Number.isSafeInteger(cents)||cents<100||cents>1000000)return res({error:'Enter a value between $1.00 and $10,000.00.'},400);
+ const channel=GC_CHANNELS.includes(clean(b.channel,20))?clean(b.channel,20):'swipesimple';
+ const swipeRef=clean(b.swipe_reference,120);
+ if(channel==='swipesimple'&&!swipeRef)return res({error:'Paste the SwipeSimple transaction reference from the receipt, so this card can be matched to the sale.'},400);
+ const last4=clean(b.swipe_last4,4).replace(/\D/g,'');
+ const purchaser_email=clean(b.purchaser_email,254).toLowerCase(),recipient_email=clean(b.recipient_email,254).toLowerCase();
+ if(purchaser_email&&!validEmail(purchaser_email))return res({error:'That buyer email does not look right.'},400);
+ if(recipient_email&&!validEmail(recipient_email))return res({error:'That recipient email does not look right.'},400);
+ const expires=normEnd(b.expires_at);
+ const ts=now();let card=null;
+ /* Codes are random, so a clash is vanishingly unlikely - but a clash must never overwrite a live
+    balance, so this inserts and retries rather than checking first. */
+ for(let i=0;i<6&&!card;i++){
+  const row={id:crypto.randomUUID(),code:gcNewCode()};
+  try{
+   await env.DB.prepare('INSERT INTO gift_cards(id,code,created_at,updated_at,status,initial_cents,balance_cents,currency,purchaser_name,purchaser_email,purchaser_phone,recipient_name,recipient_email,message,channel,swipe_reference,swipe_last4,issued_by,expires_at,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(row.id,row.code,ts,ts,'active',cents,cents,'USD',clean(b.purchaser_name,120),purchaser_email,clean(b.purchaser_phone,40),clean(b.recipient_name,120),recipient_email,clean(b.message,500),channel,swipeRef,last4,clean(b.issued_by,80),expires,clean(b.notes,1000)).run();
+   card=await gcFind(env,row.code);
+  }catch(e){if(!/UNIQUE/i.test(String(e)))throw e;}
+ }
+ if(!card)return res({error:'Could not create a code just now. Please try again.'},500);
+ await gcLogTxn(env,card,'issue',cents,cents,{swipe_reference:swipeRef,staff:clean(b.issued_by,80),notes:clean(b.notes,1000)});
+ let queued=false;
+ if(b.send_email!==false&&(validEmail(recipient_email)||validEmail(purchaser_email))){queued=true;ctx.waitUntil(gcSendIssued(env,card).then(ok=>{if(!ok)console.error('Gift card email not sent for',card.code);}).catch(e=>console.error('Gift card email error:',String(e))));}
+ return res({ok:true,card:gcRow(card),email_queued:queued},201);}
+const gc=p.match(/^\/api\/admin\/gift-cards\/([^/]+)$/);
+if(gc&&req.method==='GET'){
+ const code=gcNormCode(decodeURIComponent(gc[1]));const card=code?await gcFind(env,code):null;
+ if(!card)return res({error:'No gift certificate with that code.'},404);
+ const t=await env.DB.prepare('SELECT * FROM gift_card_txns WHERE card_id=? ORDER BY created_at').bind(card.id).all();
+ return res({card:gcRow(card),txns:t.results||[]});}
+if(gc&&req.method==='PATCH'){
+ let b;try{b=await req.json()}catch{return res({error:'Invalid request body.'},400)}
+ const code=gcNormCode(decodeURIComponent(gc[1]));const card=code?await gcFind(env,code):null;
+ if(!card)return res({error:'No gift certificate with that code.'},404);
+ const want=clean(b.status,20);
+ if(want!=='void'&&want!=='active')return res({error:"Set the status to 'void' or back to 'active'."},400);
+ if(want==='void'&&card.status==='void')return res({error:'That card is already void.'},409);
+ const ts=now();
+ await env.DB.prepare('UPDATE gift_cards SET status=?,updated_at=? WHERE id=?').bind(want,ts,card.id).run();
+ await gcLogTxn(env,card,want==='void'?'void':'reinstate',0,Number(card.balance_cents||0),{staff:clean(b.staff,80),notes:clean(b.reason,1000)});
+ const fresh=await gcFind(env,card.code);
+ return res({ok:true,card:gcRow(fresh)});}
+const gcr=p.match(/^\/api\/admin\/gift-cards\/([^/]+)\/redeem$/);
+if(gcr&&req.method==='POST'){
+ let b;try{b=await req.json()}catch{return res({error:'Invalid request body.'},400)}
+ const code=gcNormCode(decodeURIComponent(gcr[1]));const card=code?await gcFind(env,code):null;
+ if(!card)return res({error:'No gift certificate with that code.'},404);
+ /* A till gets double-tapped. If the same client_txn_id has already been taken, hand back the
+    result of that first redemption instead of taking the money twice. */
+ const clientId=clean(b.client_txn_id,80);
+ if(clientId){const prior=await env.DB.prepare('SELECT * FROM gift_card_txns WHERE client_txn_id=?').bind(clientId).first();
+  if(prior)return res({ok:true,repeat:true,redeemed_cents:Number(prior.amount_cents||0),balance_cents:Number(prior.balance_after_cents||0),card:gcRow(await gcFind(env,card.code))});}
+ const state=gcState(card);
+ if(state!=='active')return res({error:state==='void'?'That card was voided.':state==='expired'?`That card expired on ${card.expires_at.slice(0,10)}.`:'That card has no balance left.'},409);
+ const cents=Math.round(Number(b.amount)*100);
+ if(!Number.isSafeInteger(cents)||cents<=0)return res({error:'Enter an amount greater than zero.'},400);
+ if(cents>Number(card.balance_cents))return res({error:`That card only has ${gcMoney(card.balance_cents)} left. Take the rest on SwipeSimple.`},409);
+ const ts=now(),left=Number(card.balance_cents)-cents;
+ /* The balance is checked again inside the UPDATE, so two tills redeeming the same code at the same
+    moment cannot both succeed and push it below zero. */
+ const upd=await env.DB.prepare("UPDATE gift_cards SET balance_cents=balance_cents-?,status=CASE WHEN balance_cents-?<=0 THEN 'redeemed' ELSE 'active' END,updated_at=? WHERE id=? AND status='active' AND balance_cents>=?").bind(cents,cents,ts,card.id,cents).run();
+ if(!upd.meta||!upd.meta.changes)return res({error:'That balance just changed. Look the card up again.'},409);
+ await gcLogTxn(env,card,'redeem',cents,left,{order_id:b.order_id,swipe_reference:b.swipe_reference,staff:b.staff,notes:b.notes,client_txn_id:clientId});
+ const fresh=await gcFind(env,card.code);
+ return res({ok:true,redeemed_cents:cents,balance_cents:left,remaining_to_charge:true,card:gcRow(fresh)},201);}
+const gca=p.match(/^\/api\/admin\/gift-cards\/([^/]+)\/adjust$/);
+if(gca&&req.method==='POST'){
+ let b;try{b=await req.json()}catch{return res({error:'Invalid request body.'},400)}
+ const code=gcNormCode(decodeURIComponent(gca[1]));const card=code?await gcFind(env,code):null;
+ if(!card)return res({error:'No gift certificate with that code.'},404);
+ if(card.status==='void')return res({error:'That card was voided. Put it back to active before changing the balance.'},409);
+ const cents=Math.round(Number(b.amount)*100);
+ if(!Number.isSafeInteger(cents)||cents===0)return res({error:'Enter an amount to add, or a negative amount to take off.'},400);
+ const reason=clean(b.reason,150);
+ if(!reason)return res({error:'Say why the balance is changing — it stays on the card history.'},400);
+ const left=Number(card.balance_cents)+cents;
+ if(left<0)return res({error:`That card only has ${gcMoney(card.balance_cents)} on it.`},400);
+ const ts=now();
+ await env.DB.prepare("UPDATE gift_cards SET balance_cents=?,initial_cents=CASE WHEN ?>0 THEN initial_cents+? ELSE initial_cents END,status=CASE WHEN ?<=0 THEN 'redeemed' ELSE 'active' END,updated_at=? WHERE id=?").bind(left,cents,cents,left,ts,card.id).run();
+ await gcLogTxn(env,card,cents>0?'topup':'adjust',cents,left,{swipe_reference:b.swipe_reference,staff:b.staff,notes:reason});
+ const fresh=await gcFind(env,card.code);
+ return res({ok:true,balance_cents:left,card:gcRow(fresh)},201);}
 return res({error:'Admin endpoint not found.'},404);}return env.ASSETS.fetch(req);}};
