@@ -222,6 +222,7 @@ main.app{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
     <span class="live" title="Refreshes every minute"><i></i><span id="updated">Live</span></span>
     <button class="btn sm ghost" id="refreshBtn" title="Refresh">Refresh</button>
     <button class="btn sm ghost" id="discountsBtn">Discounts</button>
+    <button class="btn sm ghost" id="giftBtn">Gift cards</button>
     <button class="btn sm ghost" id="merchantsBtn">Merchants</button>
     <button class="btn sm ghost" id="settingsBtn">Settings</button>
   </header>
@@ -319,6 +320,55 @@ main.app{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
   </div>
 </aside>
 
+<aside class="drawer" id="gift" aria-modal="true" role="dialog" aria-labelledby="gTitle">
+  <div class="dh"><h2 id="gTitle">Gift cards</h2><span class="sp"></span><button class="xbtn" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="db">
+    <section class="sec">
+      <h3 class="mono muted">At the counter</h3>
+      <form id="gcLookForm" class="row2" style="grid-template-columns:1fr auto">
+        <label><span class="lab">Gift card code</span><input id="gcCode" placeholder="STP-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
+        <button class="btn white" style="align-self:end">Look up</button>
+      </form>
+      <div id="gcFound" hidden style="margin-top:14px;padding:14px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px"></div>
+    </section>
+    <section class="sec">
+      <h3 class="mono muted">Sell a gift card</h3>
+      <p class="muted" style="margin-top:0;font-size:12.5px">Ring the sale up in SwipeSimple first, then record it here with the reference from the receipt. SwipeSimple takes the money; this is what tracks the balance.</p>
+      <form id="gcForm">
+        <div class="row2">
+          <label><span class="lab">Value ($)</span><input id="gcAmt" type="number" min="1" max="10000" step="0.01" placeholder="50.00" required></label>
+          <label><span class="lab">Paid by</span><select id="gcChannel"><option value="swipesimple">SwipeSimple</option><option value="cash">Cash</option><option value="shopify">Shopify order</option><option value="comp">Comp / giveaway</option><option value="other">Other</option></select></label>
+        </div>
+        <div class="row2">
+          <label><span class="lab">SwipeSimple reference</span><input id="gcRef" placeholder="Receipt / transaction ID" autocomplete="off"></label>
+          <label><span class="lab">Card last 4 (optional)</span><input id="gcLast4" inputmode="numeric" maxlength="4" placeholder="4242"></label>
+        </div>
+        <div class="row2">
+          <label><span class="lab">Buyer name</span><input id="gcBuyer" placeholder="Who paid"></label>
+          <label><span class="lab">Buyer email</span><input id="gcBuyerEmail" type="email" placeholder="buyer@example.com"></label>
+        </div>
+        <div class="row2">
+          <label><span class="lab">Recipient name</span><input id="gcTo" placeholder="Who it is for"></label>
+          <label><span class="lab">Recipient email</span><input id="gcToEmail" type="email" placeholder="them@example.com"></label>
+        </div>
+        <div class="row2">
+          <label><span class="lab">Expires (blank = never)</span><input id="gcExp" type="date"></label>
+          <label><span class="lab">Issued by</span><input id="gcStaff" placeholder="Your name"></label>
+        </div>
+        <span class="lab">Message on the email</span><textarea id="gcMsg" rows="2" placeholder="Merry Christmas from the crew"></textarea>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="gcEmail" checked> Email the code to the recipient (or the buyer if there is no recipient address)</label>
+        <button class="btn white" style="margin-top:12px">Create gift card</button>
+      </form>
+    </section>
+    <section class="sec">
+      <h3 class="mono muted">Outstanding</h3>
+      <p id="gcTotals" class="muted" style="margin-top:0">Loading…</p>
+      <label class="search" style="margin-bottom:10px"><span class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search gift cards</span><input id="gcSearch" type="search" placeholder="Search code, name, email or SwipeSimple ref"></label>
+      <div id="gcList" class="muted">Loading…</div>
+    </section>
+  </div>
+</aside>
+
 <aside class="drawer" id="settings" aria-modal="true" role="dialog" aria-labelledby="sTitle">
   <div class="dh"><h2 id="sTitle">Settings</h2><span class="sp"></span><button class="xbtn" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="db">
@@ -396,12 +446,13 @@ $('refreshBtn').onclick=()=>refresh().then(()=>toast('Up to date')).catch(e=>toa
 
 /* ---------- drawers ---------- */
 function openDrawer(id){$(id).classList.add('is-on');$('scrim').classList.add('is-on');document.body.style.overflow='hidden';}
-function closeAll(){['drawer','settings','discounts','merchants'].forEach(id=>$(id).classList.remove('is-on'));$('scrim').classList.remove('is-on');document.body.style.overflow='';}
+function closeAll(){['drawer','settings','discounts','merchants','gift'].forEach(id=>$(id).classList.remove('is-on'));$('scrim').classList.remove('is-on');document.body.style.overflow='';}
 $('scrim').onclick=closeAll;$('closeBtn').onclick=closeAll;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeAll);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();});
 $('settingsBtn').onclick=()=>{openDrawer('settings');loadRecips();};
 $('discountsBtn').onclick=()=>{openDrawer('discounts');loadRules();};
 $('merchantsBtn').onclick=()=>{openDrawer('merchants');loadMerchants();};
+$('giftBtn').onclick=()=>{openDrawer('gift');loadGiftCards();};
 
 /* ---------- order detail ---------- */
 function openOrder(id){selected=orders.find(o=>o.id===id);if(!selected)return;renderDetail(true);openDrawer('drawer');render();}
@@ -673,6 +724,92 @@ $('mchForm').onsubmit=async e=>{
   ['mCompany','mUser','mName','mPct','mEmail','mPhone','mPass','mNotes'].forEach(i=>$(i).value='');
   loadMerchants();toast('Merchant account created');
  }catch(err){toast(err.message,true);}
+};
+
+/* ---------- gift cards ----------
+   SwipeSimple has no public API, so the two systems are tied together by hand: the reference from
+   the SwipeSimple receipt is stored on the card when it is sold, and on each redemption. */
+const GC_STATE={active:['Active','var(--ok)'],redeemed:['Used up','var(--muted)'],void:['Void','#ff8a70'],expired:['Expired','var(--warn)']};
+const gcBadge=s=>{const [l,c]=GC_STATE[s]||[s,'var(--muted)'];return `<span class="mono" style="color:${c}">${esc(l)}</span>`;};
+let gcCard=null;
+async function loadGiftCards(){
+ try{
+  const q=($('gcSearch').value||'').trim();
+  const d=await api('/api/admin/gift-cards'+(q?'?q='+encodeURIComponent(q):''));
+  $('gcTotals').innerHTML=`<b style="color:#fff">${money(d.outstanding_cents)}</b> still on live cards · ${money(d.issued_cents)} sold across ${d.count} card${d.count===1?'':'s'}`;
+  $('gcList').classList.remove('muted');
+  $('gcList').innerHTML=(d.cards||[]).length?d.cards.map(c=>`<div class="recip" style="align-items:flex-start"><span style="min-width:0"><b class="mono" style="font-size:13px;letter-spacing:.1em">${esc(c.code)}</b> ${gcBadge(c.status)}<br><span class="muted">${money(c.balance_cents)} of ${money(c.initial_cents)}${c.recipient_name?' · for '+esc(c.recipient_name):''}${c.swipe_reference?' · ref '+esc(c.swipe_reference):''}</span></span><button class="btn sm" data-gc="${esc(c.code)}">Open</button></div>`).join(''):'<p class="muted">No gift cards yet.</p>';
+  $('gcList').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>{$('gcCode').value=b.dataset.gc;gcLookup();});
+ }catch(e){$('gcList').textContent=e.message;}
+}
+let gcT=null;
+$('gcSearch').oninput=()=>{clearTimeout(gcT);gcT=setTimeout(loadGiftCards,250);};
+async function gcLookup(){
+ const code=($('gcCode').value||'').trim();
+ if(!code)return;
+ try{
+  const d=await api('/api/admin/gift-cards/'+encodeURIComponent(code));
+  gcCard=d.card;gcRender(d.txns||[]);
+ }catch(e){gcCard=null;$('gcFound').hidden=false;$('gcFound').innerHTML=`<p style="margin:0;color:#ff8a70">${esc(e.message)}</p>`;}
+}
+$('gcLookForm').onsubmit=e=>{e.preventDefault();gcLookup();};
+function gcRender(txns){
+ const c=gcCard;if(!c)return;
+ const live=c.status==='active';
+ const hist=txns.length?txns.slice().reverse().map(t=>`<p style="margin:4px 0"><b>${esc(t.kind)}</b> ${money(Math.abs(t.amount_cents))} <span class="muted">· left ${money(t.balance_after_cents)} · ${new Date(t.created_at).toLocaleDateString()}${t.swipe_reference?' · '+esc(t.swipe_reference):''}${t.staff?' · '+esc(t.staff):''}</span></p>`).join(''):'<p class="muted" style="margin:4px 0">No history yet.</p>';
+ $('gcFound').hidden=false;
+ $('gcFound').innerHTML=`
+  <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b class="mono" style="font-size:15px;letter-spacing:.12em">${esc(c.code)}</b>${gcBadge(c.status)}</div>
+  <div style="font-size:26px;font-weight:700;margin:6px 0 2px">${money(c.balance_cents)}<span class="muted" style="font-size:14px;font-weight:400"> of ${money(c.initial_cents)}</span></div>
+  <p class="muted" style="margin:0 0 12px">${c.recipient_name?'For '+esc(c.recipient_name)+' · ':''}${c.purchaser_name?'bought by '+esc(c.purchaser_name)+' · ':''}${c.expires_at?'expires '+esc(c.expires_at.slice(0,10)):'no expiry'}</p>
+  ${live?`<form id="gcRedeemForm">
+    <div class="row2"><label><span class="lab">Apply to this sale ($)</span><input id="gcRedAmt" type="number" min="0.01" max="${(c.balance_cents/100).toFixed(2)}" step="0.01" value="${(c.balance_cents/100).toFixed(2)}" required></label><label><span class="lab">SwipeSimple ref for this sale</span><input id="gcRedRef" placeholder="Receipt / transaction ID" autocomplete="off"></label></div>
+    <div class="row2"><label><span class="lab">Staff</span><input id="gcRedStaff" placeholder="Your name"></label><label><span class="lab">Note</span><input id="gcRedNote" placeholder="What it went on"></label></div>
+    <button class="btn red" style="margin-top:10px">Redeem</button>
+   </form>`:`<p class="muted" style="margin:0 0 10px">This card cannot be redeemed.</p>`}
+  <details style="margin-top:14px"><summary class="mono muted" style="cursor:pointer">History and adjustments</summary>
+   <div style="margin-top:10px">${hist}</div>
+   <form id="gcAdjForm" style="margin-top:12px">
+    <div class="row2"><label><span class="lab">Add / take off ($)</span><input id="gcAdjAmt" type="number" step="0.01" placeholder="25.00 or -25.00" required></label><label><span class="lab">Reason</span><input id="gcAdjWhy" placeholder="Top-up, correction…" required></label></div>
+    <button class="btn sm" style="margin-top:8px">Change balance</button>
+   </form>
+   <button class="btn sm ${c.status==='void'?'':'danger'}" id="gcVoid" style="margin-top:10px">${c.status==='void'?'Put back to active':'Void this card'}</button>
+  </details>`;
+ const rf=$('gcRedeemForm');
+ if(rf)rf.onsubmit=async e=>{
+  e.preventDefault();
+  const btn=rf.querySelector('button');btn.disabled=true;
+  try{
+   /* One id per attempt, so a double tap or a flaky connection can't spend the balance twice. */
+   const d=await api('/api/admin/gift-cards/'+encodeURIComponent(c.code)+'/redeem',{method:'POST',body:JSON.stringify({amount:$('gcRedAmt').value,swipe_reference:$('gcRedRef').value,staff:$('gcRedStaff').value,notes:$('gcRedNote').value,client_txn_id:(crypto.randomUUID?crypto.randomUUID():String(Date.now()))})});
+   toast(d.balance_cents?`Redeemed ${money(d.redeemed_cents)} · ${money(d.balance_cents)} left on the card`:`Redeemed ${money(d.redeemed_cents)} · card now empty`);
+   gcLookup();loadGiftCards();
+  }catch(err){toast(err.message,true);btn.disabled=false;}
+ };
+ const af=$('gcAdjForm');
+ if(af)af.onsubmit=async e=>{
+  e.preventDefault();
+  try{await api('/api/admin/gift-cards/'+encodeURIComponent(c.code)+'/adjust',{method:'POST',body:JSON.stringify({amount:$('gcAdjAmt').value,reason:$('gcAdjWhy').value,staff:$('gcRedStaff')?$('gcRedStaff').value:''})});toast('Balance changed');gcLookup();loadGiftCards();}
+  catch(err){toast(err.message,true);}
+ };
+ const vb=$('gcVoid');
+ if(vb)vb.onclick=async()=>{
+  const toVoid=c.status!=='void';
+  if(toVoid&&!confirm(`Void ${c.code}? ${money(c.balance_cents)} will stop working.`))return;
+  try{await api('/api/admin/gift-cards/'+encodeURIComponent(c.code),{method:'PATCH',body:JSON.stringify({status:toVoid?'void':'active',reason:toVoid?'Voided from the order desk':'Reinstated from the order desk'})});toast(toVoid?'Card voided':'Card active again');gcLookup();loadGiftCards();}
+  catch(err){toast(err.message,true);}
+ };
+}
+$('gcForm').onsubmit=async e=>{
+ e.preventDefault();
+ const btn=$('gcForm').querySelector('button');btn.disabled=true;
+ try{
+  const d=await api('/api/admin/gift-cards',{method:'POST',body:JSON.stringify({amount:$('gcAmt').value,channel:$('gcChannel').value,swipe_reference:$('gcRef').value,swipe_last4:$('gcLast4').value,purchaser_name:$('gcBuyer').value,purchaser_email:$('gcBuyerEmail').value,recipient_name:$('gcTo').value,recipient_email:$('gcToEmail').value,expires_at:$('gcExp').value,issued_by:$('gcStaff').value,message:$('gcMsg').value,send_email:$('gcEmail').checked})});
+  ['gcAmt','gcRef','gcLast4','gcBuyer','gcBuyerEmail','gcTo','gcToEmail','gcExp','gcMsg'].forEach(i=>$(i).value='');
+  $('gcCode').value=d.card.code;gcLookup();loadGiftCards();
+  toast(`${d.card.code} created${d.email_queued?' · emailed':''}`);
+ }catch(err){toast(err.message,true);}
+ btn.disabled=false;
 };
 
 /* ---------- boot ---------- */

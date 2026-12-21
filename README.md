@@ -67,3 +67,60 @@ The most specific rate wins — one product beats a tag, which beats a product t
 Some merchants pay rent and want it set against an invoice. Open the order and use the **Rent credit** box: an amount and a note. It is not a discount — the goods keep their prices and the credit comes off what is owed, so it is recorded and shown on its own line, on the order and in the payment email. The amount due after it is the figure payment links and balances follow. There is no stored balance; you enter the credit per invoice.
 
 Passwords are stored as PBKDF2-SHA256 hashes with a per-account salt and 25,000 rounds, which keeps a sign-in well inside a Worker's CPU budget; each account records the number of rounds its own hash was made with, so accounts created earlier keep working; session tokens are stored only as a hash and expire after 30 days. Changing a password or switching an account off signs that merchant out everywhere. Deleting an account leaves past orders and their company name untouched.
+
+## Gift cards
+
+Balances live in this worker. SwipeSimple is a closed platform with no public API, so nothing here
+talks to it directly — the two are tied together by the transaction reference off the SwipeSimple
+receipt, which is stored on the card when it is sold and again on every redemption. That reference
+is what lets you reconcile gift card sales in SwipeSimple against the balances here.
+
+Codes look like `STP-A2B3-C4D5`. The alphabet leaves out `0`, `1`, `I` and `O` so a code can be read
+off a printed certificate over the phone. Lookups accept any casing, with or without the dashes.
+
+### Selling a card
+
+1. Ring the sale up in SwipeSimple (a "Gift Card" item is the tidiest way).
+2. Order desk → **Gift cards** → *Sell a gift card*: enter the value, paste the SwipeSimple
+   reference, and add buyer and recipient details.
+3. The worker generates the code and, if an email address was given, sends it to the recipient
+   (or the buyer if there is no recipient address).
+
+Cash, Shopify, and comped cards are recorded the same way; only `swipesimple` requires a reference.
+
+### Redeeming at the counter
+
+1. Order desk → **Gift cards** → type or paste the code → **Look up**.
+2. Enter how much of the balance to apply to this sale and redeem it. The balance drops immediately.
+3. Charge whatever is left of the sale on SwipeSimple as normal, and paste that sale's reference
+   into the redeem form so the two sides match later.
+
+Partial redemptions are the default — the remainder stays on the code until it is spent.
+
+### Safety
+
+- Each redeem carries a one-off `client_txn_id`, so a double tap or a retried request cannot spend
+  the balance twice.
+- The balance is re-checked inside the `UPDATE`, so two tills redeeming the same code at the same
+  moment cannot push it below zero.
+- Cards can be voided and reinstated; balances can be topped up or corrected with a required reason.
+  Everything lands in `gift_card_txns`, which is append-only in practice.
+
+### Endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/gift-cards/:code` | Public balance check. Returns balance, status and the recipient's first name only. Wrong codes are rate limited per IP. |
+| GET | `/api/admin/gift-cards` | List and search, with totals issued and outstanding. `?q=` and `?status=` |
+| POST | `/api/admin/gift-cards` | Issue a card |
+| GET | `/api/admin/gift-cards/:code` | Card plus full history |
+| PATCH | `/api/admin/gift-cards/:code` | `{"status":"void"}` or `{"status":"active"}` |
+| POST | `/api/admin/gift-cards/:code/redeem` | `{amount, swipe_reference, staff, notes, client_txn_id}` |
+| POST | `/api/admin/gift-cards/:code/adjust` | Signed `amount` plus a required `reason` |
+
+`public/gift-card.html` is a customer-facing balance page you can link from the store.
+
+### Migrating an existing database
+
+The tables are created by `ensureSchema()` on the next request, so a deploy is enough. For a fresh
+database, `schema.sql` now carries them too.
